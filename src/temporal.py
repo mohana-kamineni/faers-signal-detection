@@ -23,6 +23,11 @@ import seaborn as sns
 from pathlib import Path
 from datetime import datetime
 
+try:
+    from pipeline import validate_quarter_metadata
+except ImportError:  # pragma: no cover - package-style import fallback
+    from src.pipeline import validate_quarter_metadata
+
 
 # ── Case Study Drugs ─────────────────────────────────────────
 # Each entry: (drug_normalized pattern, reaction pattern,
@@ -379,12 +384,10 @@ def run_temporal_analysis(
     print("TEMPORAL ANALYSIS & RETROSPECTIVE CASE STUDY COMPARISON")
     print("=" * 60)
 
-    # Load combined data
+    # Load combined data and enforce valid quarter metadata (no silent dropna omission)
     print(f"\nLoading combined signals from {combined_path.name}...")
     combined = pd.read_csv(combined_path, dtype={"quarter": str}, low_memory=False)
-    # Drop rows with missing quarter (shouldn't happen, but defensive)
-    combined = combined.dropna(subset=["quarter"])
-    combined["quarter"] = combined["quarter"].astype(str).str.strip().str.upper()
+    combined = validate_quarter_metadata(combined, allow_infer=False)
     print(f"  {len(combined):,} drug-reaction-quarter records")
     quarters_sorted = sorted(combined["quarter"].unique())
     print(f"  Quarters: {quarters_sorted}")

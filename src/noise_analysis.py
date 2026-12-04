@@ -19,6 +19,11 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from pathlib import Path
 
+try:
+    from pipeline import validate_quarter_metadata
+except ImportError:  # pragma: no cover - package-style import fallback
+    from src.pipeline import validate_quarter_metadata
+
 
 def analyze_case_count_distribution(combined: pd.DataFrame, output_dir: Path):
     """Analyze how case count (a) affects PRR estimate stability.
@@ -460,7 +465,7 @@ def run_noise_analysis(
     print("=" * 60)
 
     combined = pd.read_csv(combined_path, dtype={"quarter": str}, low_memory=False)
-    combined = combined.dropna(subset=["quarter"])
+    combined = validate_quarter_metadata(combined, allow_infer=False)
     print(f"Loaded {len(combined):,} records")
 
     # Analysis 1: Case count distribution
