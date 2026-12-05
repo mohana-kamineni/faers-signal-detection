@@ -15,7 +15,7 @@ This companion note documents the data lineage, licensing and attribution bounda
 ### 1.2 Analysed Period vs. Cached `2024Q1` Exclusion
 - **Historical Reported Analysis Period:** **24 calendar quarters (`2018Q1–2023Q4`)**, preserving the baseline in [`figures/findings_summary.txt`](../figures/findings_summary.txt) and [`figures/case_study_summary.csv`](../figures/case_study_summary.csv).
 - **Root Cause of `2024Q1` Exclusion:** Twenty-five quarterly extracts (`2018Q1–2024Q1`) were downloaded locally and processed into per-quarter CSVs. When [`src/pipeline.py`](../src/pipeline.py) originally ran (commit `6c65a11`), it loaded a previously cached `signals_2024q1.csv` (`334,887` rows) created standalone by [`src/detection.py`](../src/detection.py) without a `quarter` column. Concatenation produced `8,087,503` total rows in local `signals_all_quarters.csv`, including **`334,887` rows with `quarter = NaN`**. Downstream calls `.dropna(subset=["quarter"])` in [`src/temporal.py`](../src/temporal.py) and [`src/noise_analysis.py`](../src/noise_analysis.py) silently dropped those `334,887` rows, yielding the exact **`7,752,616`** row (`24`-quarter) historical dataset.
-- **Stage 2 Safeguard:** [`src/pipeline.py`](../src/pipeline.py) now sets `2018Q1–2023Q4` as the explicit historical default (`HISTORICAL_START_QUARTER`, `HISTORICAL_END_QUARTER`) and validates `quarter` metadata strictly (raising an error rather than permitting silent omission). Historical `figures/` outputs and `2018Q1–2023Q4` boundaries remain untouched.
+- **Quarter Metadata Safeguard:** [`src/pipeline.py`](../src/pipeline.py) now sets `2018Q1–2023Q4` as the explicit historical default (`HISTORICAL_START_QUARTER`, `HISTORICAL_END_QUARTER`) and validates `quarter` metadata strictly (raising an error rather than permitting silent omission). Historical `figures/` outputs and `2018Q1–2023Q4` boundaries remain untouched.
 
 ### 1.3 Verified Entity Hierarchy and Counts (`2018Q1–2023Q4`)
 Each pipeline step transforms the unit of observation:
@@ -70,7 +70,7 @@ Each pipeline step transforms the unit of observation:
 
 5. **Unapplied Cross-Quarter Deduplication & Historical Retractions:**
 
-   Contrary to the original docstring in `src/pipeline.py` (corrected in Stage 2), each quarter is analysed independently. Across `2018Q1–2023Q4`, `1,537,694` (`14.60%`) quarterly `DEMO` rows share `caseid`s with other quarters (follow-up version updates), potentially extending signal persistence across quarters. Additionally, FDA `DELETE` files remove cases retroactively (`21,930` cases present in `2018Q1–2023Q3` appear in `2021Q4–2023Q4` `DELETE` lists) and therefore resulted in `0` within-quarter removals (`clean.remove_deleted_cases` only checks the current quarter's `DELETE` list).
+   Contrary to the original docstring in `src/pipeline.py` (corrected during the retrospective audit), each quarter is analysed independently. Across `2018Q1–2023Q4`, `1,537,694` (`14.60%`) quarterly `DEMO` rows share `caseid`s with other quarters (follow-up version updates), potentially extending signal persistence across quarters. Additionally, FDA `DELETE` files remove cases retroactively (`21,930` cases present in `2018Q1–2023Q3` appear in `2021Q4–2023Q4` `DELETE` lists) and therefore resulted in `0` within-quarter removals (`clean.remove_deleted_cases` only checks the current quarter's `DELETE` list).
 
 6. **Drug-Name Normalization & Substring Query Granularity:**
 
